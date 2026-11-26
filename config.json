@@ -1,0 +1,13 @@
+{
+  "canal": "mvpzonebr",
+  "intervaloMinutos": 20,
+  "ordem": "aleatória",
+  "somenteQuandoAoVivo": true,
+  "enviarAoIniciar": true,
+  "mensagens": [
+    "Vamo!",
+    "E ai",
+    "Rapaz, ta certo isso?",
+    "!points"
+  ]
+}

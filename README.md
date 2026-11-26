@@ -1,0 +1,50 @@
+# Kick Chat Timer
+
+App de desktop que envia mensagens pré-prontas no chat de uma live da Kick:
+
+- **Timer automático**: uma mensagem (aleatória ou em sequência) a cada X minutos (padrão: 20), com botão de pausar/retomar.
+- **Botões**: um para cada mensagem. Clicar envia na hora, **sem alterar o timer**.
+- **Histórico** de tudo que foi enviado.
+
+Usa a **API oficial da Kick**. Feito em Python + tkinter, sem instalar nada extra.
+
+## 1. Instale o Python (uma vez só)
+
+Baixe em https://www.python.org/downloads/ e, na instalação, marque **"Add python.exe to PATH"**.
+
+## 2. Crie um app na Kick (uma vez só)
+
+1. Acesse https://kick.com/settings/developer e crie um app.
+2. Em **Redirect URL**, digite: `http://localhost:3000/callback` (não precisa abrir esse endereço, só digitar).
+3. Em **Escopos solicitados**, marque só:
+   - Ler informações do usuário
+   - Ler informações do canal
+   - Escrever no feed do Chat
+4. Salve e copie o **Client ID** e o **Client Secret**.
+
+## 3. Configure
+
+1. Renomeie `.env.example` para `.env` e cole o Client ID e o Client Secret.
+2. Edite `config.json`:
+
+| Campo | O que faz |
+|---|---|
+| `canal` | Nome do canal (como aparece na URL: `kick.com/<canal>`) |
+| `intervaloMinutos` | Intervalo entre mensagens do timer (20) |
+| `ordem` | `"sequencial"` ou `"aleatória"` |
+| `somenteQuandoAoVivo` | `true` = o timer só envia se o canal estiver ao vivo |
+| `enviarAoIniciar` | `true` = o timer já manda a primeira mensagem ao conectar |
+| `mensagens` | Lista de mensagens (máx. 500 caracteres cada). Cada uma vira um botão. |
+
+## 4. Abra
+
+Dê dois cliques em **`Abrir Kick Chat Timer.bat`** (ou rode `python kick_timer.py`).
+
+Na primeira vez, clique em **Entrar com a Kick**: o navegador abre só para você autorizar a conta que vai enviar as mensagens. Depois disso o login fica salvo em `tokens.json` e o app conecta sozinho.
+
+**Nunca compartilhe** o `.env` nem o `tokens.json`.
+
+## Observações
+
+- A conta precisa poder falar no chat (alguns canais exigem follow, e-mail verificado ou têm modo só seguidores).
+- Use com moderação, de preferência no seu próprio canal ou com autorização do streamer — mensagens repetidas em canais alheios podem ser vistas como spam e levar a ban.
