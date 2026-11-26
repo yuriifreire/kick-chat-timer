@@ -2,3 +2,7 @@
 tokens.json
 __pycache__/
 *.pyc
+build/
+dist/
+*.spec
+version_info.txt

@@ -1,0 +1,86 @@
+# Gera o KickChatTimer.exe no GitHub Actions.
+# - Em todo push/PR: só compila e guarda o .exe como artefato do workflow.
+# - Ao criar uma tag "v*" (ex.: v1.2.0): compila, envia para assinatura na
+#   SignPath (quando configurada) e cria um RASCUNHO de release com o zip.
+#
+# Para ativar a assinatura, configure no repositório (Settings → Secrets and variables → Actions):
+#   - Variável SIGNPATH_ORGANIZATION_ID
+#   - Secret   SIGNPATH_API_TOKEN
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # criar o rascunho da release
+      actions: read     # a SignPath baixa o artefato do workflow
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Instalar PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+
+      - name: Definir versão
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0"; fi
+          echo "VERSAO=$V" >> "$GITHUB_ENV"
+
+      - name: Gerar metadados do .exe
+        run: python scripts/gerar_versao.py "${{ env.VERSAO }}" version_info.txt
+
+      - name: Compilar .exe
+        run: pyinstaller --noconfirm --onefile --windowed --name KickChatTimer --version-file version_info.txt kick_timer.py
+
+      - name: Guardar .exe (sem assinatura)
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: KickChatTimer-sem-assinatura
+          path: dist/KickChatTimer.exe
+          if-no-files-found: error
+
+      - name: Assinar com SignPath
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kick-chat-timer
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: assinado
+
+      - name: Montar pacote da release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $exe = if (Test-Path assinado/KickChatTimer.exe) { "assinado/KickChatTimer.exe" } else { "dist/KickChatTimer.exe" }
+          Write-Host "Usando $exe"
+          New-Item -ItemType Directory -Force pacote/KickChatTimer | Out-Null
+          Copy-Item $exe, config.json, .env.example, README.md, LICENSE pacote/KickChatTimer
+          Compress-Archive -Path pacote/KickChatTimer -DestinationPath KickChatTimer-windows.zip
+
+      - name: Criar rascunho da release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: KickChatTimer-windows.zip

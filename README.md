@@ -58,6 +58,21 @@ Na primeira vez, clique em **Entrar com a Kick**: o navegador abre só para voc�
 - A conta precisa poder falar no chat (alguns canais exigem follow, e-mail verificado ou têm modo só seguidores).
 - Use com moderação, de preferência no seu próprio canal ou com autorização do streamer — mensagens repetidas em canais alheios podem ser vistas como spam e levar a ban.
 
+## Privacidade
+
+O Kick Chat Timer não coleta nem envia dados para o autor ou para terceiros. Ele só se comunica com a **Kick** (`id.kick.com` e `api.kick.com`), e apenas para fazer o que você pede: entrar na sua conta, consultar o canal e enviar as mensagens. O login e as configurações ficam somente no seu computador (`.env`, `tokens.json` e `config.json`). O uso da Kick segue a [política de privacidade da Kick](https://kick.com/privacy-policy).
+
+> This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+## Code signing policy (Política de assinatura de código)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+- Committers and reviewers: [yuriifreire](https://github.com/yuriifreire)
+- Approvers: [yuriifreire](https://github.com/yuriifreire)
+
+Os executáveis são gerados automaticamente pelo GitHub Actions a partir do código deste repositório ([workflow](.github/workflows/build.yml)) e cada release assinada é aprovada manualmente.
+
 ## Licença
 
 Copyright (C) 2026 Yuri Freire

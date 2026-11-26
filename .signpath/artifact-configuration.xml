@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuração de artefato para colar no projeto "kick-chat-timer" da SignPath
+  (Artifact configurations). O GitHub Actions envia um .zip contendo o KickChatTimer.exe;
+  a SignPath assina o .exe e exige que o nome do produto seja "Kick Chat Timer".
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="KickChatTimer.exe" product-name="Kick Chat Timer">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
