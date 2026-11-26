@@ -1,3 +1,8 @@
+# Kick Chat Timer
+# Copyright (C) 2026 Yurii Freire
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Este programa é software livre: veja o arquivo LICENSE.
+
 """
 Kick Chat Timer — app de desktop (Python + tkinter) para enviar mensagens
 pré-prontas no chat de uma live da Kick.

@@ -57,3 +57,11 @@ Na primeira vez, clique em **Entrar com a Kick**: o navegador abre só para voc�
 
 - A conta precisa poder falar no chat (alguns canais exigem follow, e-mail verificado ou têm modo só seguidores).
 - Use com moderação, de preferência no seu próprio canal ou com autorização do streamer — mensagens repetidas em canais alheios podem ser vistas como spam e levar a ban.
+
+## Licença
+
+Copyright (C) 2026 Yurii Freire
+
+Este programa é software livre, distribuído sob a **GNU General Public License v3.0** (GPL-3.0). Você pode usar, estudar, modificar e redistribuir, desde que versões modificadas distribuídas também sejam publicadas sob a GPL-3.0 com o código-fonte. Veja o arquivo [LICENSE](LICENSE) para o texto completo.
+
+O programa é fornecido "como está", sem nenhuma garantia.
