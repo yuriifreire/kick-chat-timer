@@ -1,5 +1,5 @@
 # Kick Chat Timer
-# Copyright (C) 2026 Yurii Freire
+# Copyright (C) 2026 Yuri Freire
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Este programa é software livre: veja o arquivo LICENSE.
 

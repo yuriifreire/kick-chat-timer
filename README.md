@@ -60,7 +60,7 @@ Na primeira vez, clique em **Entrar com a Kick**: o navegador abre só para voc�
 
 ## Licença
 
-Copyright (C) 2026 Yurii Freire
+Copyright (C) 2026 Yuri Freire
 
 Este programa é software livre, distribuído sob a **GNU General Public License v3.0** (GPL-3.0). Você pode usar, estudar, modificar e redistribuir, desde que versões modificadas distribuídas também sejam publicadas sob a GPL-3.0 com o código-fonte. Veja o arquivo [LICENSE](LICENSE) para o texto completo.
 
