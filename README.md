@@ -8,9 +8,13 @@ App de desktop que envia mensagens pré-prontas no chat de uma live da Kick:
 
 Usa a **API oficial da Kick**. Feito em Python + tkinter, sem instalar nada extra.
 
-## 1. Instale o Python (uma vez só)
+## 1. Baixe o app
 
-Baixe em https://www.python.org/downloads/ e, na instalação, marque **"Add python.exe to PATH"**.
+**Jeito mais fácil (Windows, sem instalar nada):** vá em [Releases](https://github.com/yuriifreire/kick-chat-timer/releases/latest), baixe o **`KickChatTimer-windows.zip`** e extraia numa pasta. O app é o `KickChatTimer.exe`.
+
+> Como o .exe não é assinado digitalmente, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+
+**Pelo código-fonte (qualquer sistema):** instale o Python em https://www.python.org/downloads/ (no Windows, marque **"Add python.exe to PATH"**) e baixe o repositório em **Code → Download ZIP**.
 
 ## 2. Crie um app na Kick (uma vez só)
 
@@ -38,7 +42,10 @@ Baixe em https://www.python.org/downloads/ e, na instalação, marque **"Add pyt
 
 ## 4. Abra
 
-Dê dois cliques em **`Abrir Kick Chat Timer.bat`** (ou rode `python kick_timer.py`).
+- **Versão .exe:** dois cliques em **`KickChatTimer.exe`**.
+- **Pelo código-fonte:** dois cliques em **`Abrir Kick Chat Timer.bat`** (ou rode `python kick_timer.py`).
+
+O `.env` e o `config.json` precisam ficar na mesma pasta do app.
 
 Na primeira vez, clique em **Entrar com a Kick**: o navegador abre só para você autorizar a conta que vai enviar as mensagens. Depois disso o login fica salvo em `tokens.json` e o app conecta sozinho.
 
