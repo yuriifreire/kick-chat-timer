@@ -40,6 +40,8 @@ Usa a **API oficial da Kick**. Feito em Python + tkinter, sem instalar nada extr
 | `enviarAoIniciar` | `true` = o timer já manda a primeira mensagem ao conectar |
 | `mensagens` | Lista de mensagens (máx. 500 caracteres cada). Cada uma vira um botão. |
 
+As frases também podem ser editadas direto no app: clique em **✎ Editar frases** para alterar, adicionar ou remover frases e depois em **Salvar**. As mudanças ficam gravadas no `config.json` e continuam lá quando você fechar e abrir o app de novo.
+
 ## 4. Abra
 
 - **Versão .exe:** dois cliques em **`KickChatTimer.exe`**.

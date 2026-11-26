@@ -99,6 +99,18 @@ def load_config():
     return cfg
 
 
+def salvar_mensagens(frases):
+    """Grava a lista de frases no config.json, mantendo as outras opções."""
+    with open(CONFIG_FILE, encoding="utf-8-sig") as f:
+        dados = json.load(f)
+    dados["mensagens"] = frases
+    tmp = CONFIG_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(dados, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, CONFIG_FILE)
+
+
 # ---------------------------------------------------------------- HTTP / Kick
 
 class ErroHTTP(Exception):
@@ -275,6 +287,7 @@ class App:
         self.ultima_aleatoria = -1
         self.ja_iniciou = False
         self.servidor_login = None
+        self.editor = None
 
         root.title("Kick Chat Timer")
         root.configure(bg=BG)
@@ -340,19 +353,13 @@ class App:
         self.lbl_timer_info.pack(fill="x")
 
         card_msgs = self._card(self.frame_painel, "Enviar agora")
-        grade = tk.Frame(card_msgs, bg=CARD)
-        grade.pack(fill="x")
-        grade.columnconfigure(0, weight=1, uniform="c")
-        grade.columnconfigure(1, weight=1, uniform="c")
+        self.grade = tk.Frame(card_msgs, bg=CARD)
+        self.grade.pack(fill="x")
+        self.grade.columnconfigure(0, weight=1, uniform="c")
+        self.grade.columnconfigure(1, weight=1, uniform="c")
         self.botoes_msg = []
-        for i, texto in enumerate(self.cfg["mensagens"]):
-            b = tk.Button(grade, text=texto, command=lambda i=i: self._enviar_botao(i),
-                          bg=CARD2, fg=TEXTO, activebackground=BORDA, activeforeground=TEXTO,
-                          relief="flat", bd=0, cursor="hand2", font=("Segoe UI", 10),
-                          wraplength=220, justify="left", anchor="w", padx=12, pady=12,
-                          highlightthickness=1, highlightbackground=BORDA)
-            b.grid(row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4)
-            self.botoes_msg.append(b)
+        self._montar_botoes()
+        self._botao(card_msgs, "✎  Editar frases", self._abrir_editor).pack(anchor="w", padx=4, pady=(10, 0))
 
         # histórico
         self.card_log = self._card(corpo, "Histórico")
@@ -364,6 +371,119 @@ class App:
         self.txt_log.tag_configure("erro", foreground=VERMELHO)
         self.txt_log.configure(state="disabled")
         self.card_log.pack_configure(fill="both", expand=True)
+
+    def _montar_botoes(self):
+        for b in self.botoes_msg:
+            b.destroy()
+        self.botoes_msg = []
+        for i, texto in enumerate(self.cfg["mensagens"]):
+            b = tk.Button(self.grade, text=texto, command=lambda i=i: self._enviar_botao(i),
+                          bg=CARD2, fg=TEXTO, activebackground=BORDA, activeforeground=TEXTO,
+                          relief="flat", bd=0, cursor="hand2", font=("Segoe UI", 10),
+                          wraplength=220, justify="left", anchor="w", padx=12, pady=12,
+                          highlightthickness=1, highlightbackground=BORDA)
+            b.grid(row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4)
+            self.botoes_msg.append(b)
+
+    def _abrir_editor(self):
+        if self.editor is not None and self.editor.winfo_exists():
+            self.editor.lift()
+            self.editor.focus_force()
+            return
+        win = tk.Toplevel(self.root)
+        self.editor = win
+        win.title("Editar frases")
+        win.configure(bg=BG, padx=16, pady=16)
+        win.transient(self.root)
+        escala = win.winfo_fpixels("1i") / 96
+        win.geometry(f"{int(520 * escala)}x{int(480 * escala)}")
+        win.minsize(int(380 * escala), int(300 * escala))
+
+        linhas = []  # [(frame, entry)]
+
+        # rodapé (empacotado antes para ficar sempre visível)
+        rodape = tk.Frame(win, bg=BG)
+        rodape.pack(side="bottom", fill="x", pady=(12, 0))
+
+        tk.Label(win, text="Edite, adicione ou remova frases. Clique em Salvar para guardar.\n"
+                           "Cada frase pode ter até 500 caracteres.",
+                 bg=BG, fg=SUAVE, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 10))
+
+        # lista com rolagem
+        area = tk.Frame(win, bg=BG)
+        area.pack(fill="both", expand=True)
+        canvas = tk.Canvas(area, bg=BG, highlightthickness=0)
+        barra = tk.Scrollbar(area, orient="vertical", command=canvas.yview)
+        lista = tk.Frame(canvas, bg=BG)
+        lista.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        item_janela = canvas.create_window((0, 0), window=lista, anchor="nw")
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item_janela, width=e.width))
+        canvas.configure(yscrollcommand=barra.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        barra.pack(side="right", fill="y")
+        win.bind("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
+
+        def remover(item):
+            item[0].destroy()
+            linhas.remove(item)
+
+        def adicionar(texto=""):
+            f = tk.Frame(lista, bg=BG)
+            f.pack(fill="x", pady=3, padx=(0, 6))
+            e = tk.Entry(f, bg=CARD2, fg=TEXTO, insertbackground=TEXTO, relief="flat",
+                         font=("Segoe UI", 10), highlightthickness=1,
+                         highlightbackground=BORDA, highlightcolor=VERDE)
+            e.insert(0, texto)
+            item = (f, e)
+            tk.Button(f, text="✕", command=lambda: remover(item), bg=CARD2, fg=SUAVE,
+                      activebackground="#3a1416", activeforeground=VERMELHO, relief="flat", bd=0,
+                      cursor="hand2", font=("Segoe UI", 10, "bold"), padx=10).pack(side="right", fill="y", padx=(6, 0))
+            e.pack(side="left", fill="x", expand=True, ipady=6, ipadx=6)
+            linhas.append(item)
+            return e
+
+        def nova_frase():
+            e = adicionar()
+            win.update_idletasks()
+            canvas.yview_moveto(1)
+            e.focus_set()
+
+        def salvar():
+            frases = [e.get().strip() for _, e in linhas]
+            frases = [f for f in frases if f]
+            if not frases:
+                messagebox.showwarning("Editar frases", "Deixe pelo menos uma frase.", parent=win)
+                return
+            longas = [f for f in frases if len(f) > 500]
+            if longas:
+                messagebox.showwarning("Editar frases",
+                                       f'Esta frase passa de 500 caracteres:\n"{longas[0][:60]}…"', parent=win)
+                return
+            try:
+                salvar_mensagens(frases)
+            except OSError as e:
+                messagebox.showerror("Editar frases", f"Não foi possível salvar: {e}", parent=win)
+                return
+            self.cfg["mensagens"] = frases
+            self.indice_seq = 0
+            self.ultima_aleatoria = -1
+            self._montar_botoes()
+            # aumenta a janela se as novas frases não couberem
+            self.root.update_idletasks()
+            precisa = self.root.winfo_reqheight()
+            if precisa > self.root.winfo_height():
+                altura = min(precisa, self.root.winfo_screenheight() - 80)
+                self.root.geometry(f"{self.root.winfo_width()}x{altura}")
+            self.log(f"Frases salvas ({len(frases)}).", "ok")
+            win.destroy()
+
+        for m in self.cfg["mensagens"]:
+            adicionar(m)
+
+        self._botao(rodape, "+  Adicionar frase", nova_frase).pack(side="left")
+        self._botao(rodape, "Salvar", salvar, primario=True).pack(side="right")
+        self._botao(rodape, "Cancelar", win.destroy).pack(side="right", padx=8)
+        win.bind("<Escape>", lambda e: win.destroy())
 
     def _botao(self, pai, texto, comando, primario=False):
         return tk.Button(pai, text=texto, command=comando,
@@ -394,7 +514,10 @@ class App:
         try:
             while True:
                 fn, args = self.fila.get_nowait()
-                fn(*args)
+                try:
+                    fn(*args)
+                except tk.TclError:
+                    pass  # widget já foi removido (ex.: botão de uma frase editada)
         except queue.Empty:
             pass
         self.root.after(100, self._processar_fila)
@@ -526,10 +649,11 @@ class App:
         if not self.logado:
             return
         botao = self.botoes_msg[i]
+        texto = self.cfg["mensagens"][i]
         botao.configure(state="disabled")
 
         def trabalho():
-            ok = self._enviar(self.cfg["mensagens"][i], "Botão")
+            ok = self._enviar(texto, "Botão")
             self.ui(lambda: botao.configure(bg=VERDE_ESCURO if ok else "#3a1416"))
             time.sleep(1.2)
             self.ui(lambda: botao.configure(state="normal", bg=CARD2))
