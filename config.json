@@ -4,6 +4,7 @@
   "ordem": "aleatória",
   "somenteQuandoAoVivo": true,
   "enviarAoIniciar": true,
+  "mensagemInicial": "Salve",
   "mensagens": [
     "Vamo!",
     "E ai",

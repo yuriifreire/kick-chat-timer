@@ -101,13 +101,17 @@ def load_config():
     cfg["aleatoria"] = sem_acento(cfg.get("ordem", "")) == "aleatoria"
     cfg["somenteQuandoAoVivo"] = bool(cfg.get("somenteQuandoAoVivo", True))
     cfg["enviarAoIniciar"] = bool(cfg.get("enviarAoIniciar", False))
+    cfg["mensagemInicial"] = str(cfg.get("mensagemInicial") or "").strip()
+    if len(cfg["mensagemInicial"]) > 500:
+        raise ValueError("A mensagemInicial passa de 500 caracteres")
     return cfg
 
 
-def salvar_mensagens(frases):
-    """Grava a lista de frases no config.json, mantendo as outras opções."""
+def salvar_mensagens(frases, inicial):
+    """Grava as frases e a mensagem inicial no config.json, mantendo as outras opções."""
     with open(CONFIG_FILE, encoding="utf-8-sig") as f:
         dados = json.load(f)
+    dados["mensagemInicial"] = inicial
     dados["mensagens"] = frases
     tmp = CONFIG_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -291,6 +295,10 @@ class App:
         self.indice_seq = 0
         self.ultima_aleatoria = -1
         self.ja_iniciou = False
+        self.aguardando_inicial = False
+        self.tentando_inicial = False
+        self.proxima_tentativa_inicial = 0
+        self.avisou_offline = False
         self.servidor_login = None
         self.editor = None
 
@@ -356,6 +364,8 @@ class App:
         self.lbl_timer_info = tk.Label(card_timer, text="", bg=CARD, fg=SUAVE, font=("Segoe UI", 9),
                                        justify="left", anchor="w")
         self.lbl_timer_info.pack(fill="x")
+        # quebra o texto de acordo com a largura do card
+        self.lbl_timer_info.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(e.width - 4, 100)))
 
         card_msgs = self._card(self.frame_painel, "Enviar agora")
         self.grade = tk.Frame(card_msgs, bg=CARD)
@@ -410,9 +420,24 @@ class App:
         rodape = tk.Frame(win, bg=BG)
         rodape.pack(side="bottom", fill="x", pady=(12, 0))
 
+        estilo_entry = dict(bg=CARD2, fg=TEXTO, insertbackground=TEXTO, relief="flat",
+                            font=("Segoe UI", 10), highlightthickness=1,
+                            highlightbackground=BORDA, highlightcolor=VERDE)
+
+        tk.Label(win, text="MENSAGEM INICIAL", bg=BG, fg=SUAVE,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        tk.Label(win, text="Enviada uma única vez ao abrir o programa; o contador começa depois dela.\n"
+                           "Deixe em branco para não enviar.",
+                 bg=BG, fg=SUAVE, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 4))
+        entry_inicial = tk.Entry(win, **estilo_entry)
+        entry_inicial.insert(0, self.cfg["mensagemInicial"])
+        entry_inicial.pack(fill="x", ipady=6, ipadx=6, pady=(0, 14), padx=(0, 6))
+
+        tk.Label(win, text="FRASES DO TIMER E DOS BOTÕES", bg=BG, fg=SUAVE,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
         tk.Label(win, text="Edite, adicione ou remova frases. Clique em Salvar para guardar.\n"
                            "Cada frase pode ter até 500 caracteres.",
-                 bg=BG, fg=SUAVE, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 10))
+                 bg=BG, fg=SUAVE, justify="left", font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 6))
 
         # lista com rolagem
         area = tk.Frame(win, bg=BG)
@@ -435,9 +460,7 @@ class App:
         def adicionar(texto=""):
             f = tk.Frame(lista, bg=BG)
             f.pack(fill="x", pady=3, padx=(0, 6))
-            e = tk.Entry(f, bg=CARD2, fg=TEXTO, insertbackground=TEXTO, relief="flat",
-                         font=("Segoe UI", 10), highlightthickness=1,
-                         highlightbackground=BORDA, highlightcolor=VERDE)
+            e = tk.Entry(f, **estilo_entry)
             e.insert(0, texto)
             item = (f, e)
             tk.Button(f, text="✕", command=lambda: remover(item), bg=CARD2, fg=SUAVE,
@@ -459,26 +482,23 @@ class App:
             if not frases:
                 messagebox.showwarning("Editar frases", "Deixe pelo menos uma frase.", parent=win)
                 return
-            longas = [f for f in frases if len(f) > 500]
+            inicial = entry_inicial.get().strip()
+            longas = [f for f in frases + [inicial] if len(f) > 500]
             if longas:
                 messagebox.showwarning("Editar frases",
                                        f'Esta frase passa de 500 caracteres:\n"{longas[0][:60]}…"', parent=win)
                 return
             try:
-                salvar_mensagens(frases)
+                salvar_mensagens(frases, inicial)
             except OSError as e:
                 messagebox.showerror("Editar frases", f"Não foi possível salvar: {e}", parent=win)
                 return
             self.cfg["mensagens"] = frases
+            self.cfg["mensagemInicial"] = inicial
             self.indice_seq = 0
             self.ultima_aleatoria = -1
             self._montar_botoes()
-            # aumenta a janela se as novas frases não couberem
-            self.root.update_idletasks()
-            precisa = self.root.winfo_reqheight()
-            if precisa > self.root.winfo_height():
-                altura = min(precisa, self.root.winfo_screenheight() - 80)
-                self.root.geometry(f"{self.root.winfo_width()}x{altura}")
+            self._ajustar_altura()
             self.log(f"Frases salvas ({len(frases)}).", "ok")
             win.destroy()
 
@@ -489,6 +509,14 @@ class App:
         self._botao(rodape, "Salvar", salvar, primario=True).pack(side="right")
         self._botao(rodape, "Cancelar", win.destroy).pack(side="right", padx=8)
         win.bind("<Escape>", lambda e: win.destroy())
+
+    def _ajustar_altura(self):
+        """Aumenta a janela se o conteúdo (ex.: muitas frases) não couber."""
+        self.root.update_idletasks()
+        precisa = self.root.winfo_reqheight()
+        if precisa > self.root.winfo_height():
+            altura = min(precisa, self.root.winfo_screenheight() - 80)
+            self.root.geometry(f"{self.root.winfo_width()}x{altura}")
 
     def _botao(self, pai, texto, comando, primario=False):
         return tk.Button(pai, text=texto, command=comando,
@@ -597,12 +625,18 @@ class App:
             self.lbl_quem.configure(text=f"Conta: {nome}  ·  Canal: kick.com/{canal['slug']}")
             self._atualizar_status(ao_vivo)
             self._mostrar_login(False)
+            self._ajustar_altura()
             if not self.ja_iniciou:
                 self.ja_iniciou = True
-                if self.timer_ativo:
-                    self._agendar()
-                if self.cfg["enviarAoIniciar"]:
-                    self._em_thread(self._envio_do_timer)
+                if self.cfg["mensagemInicial"]:
+                    # manda a mensagem inicial uma vez; o contador só começa depois dela
+                    self.aguardando_inicial = True
+                    self.proxima_tentativa_inicial = time.time()
+                else:
+                    if self.timer_ativo:
+                        self._agendar()
+                    if self.cfg["enviarAoIniciar"]:
+                        self._em_thread(self._envio_do_timer)
 
         self.ui(aplicar)
         self.log(f"Logado como {nome} — canal {canal['slug']} ({'ao vivo' if ao_vivo else 'offline'}).")
@@ -650,6 +684,33 @@ class App:
                 return
         self._enviar(self._proxima_mensagem(), "Timer")
 
+    def _envio_inicial(self):
+        """Tenta enviar a mensagem inicial; se der certo, inicia o contador."""
+        texto = self.cfg["mensagemInicial"]
+        try:
+            if self.cfg["somenteQuandoAoVivo"]:
+                try:
+                    ao_vivo = bool((self.kick.canal(self.cfg["canal"]).get("stream") or {}).get("is_live"))
+                    self.ui(self._atualizar_status, ao_vivo)
+                except Exception as e:
+                    self.log(f"Inicial: erro ao checar a live — {e}", "erro")
+                    return
+                if not ao_vivo:
+                    if not self.avisou_offline:
+                        self.avisou_offline = True
+                        self.log(f'Canal offline — "{texto}" será enviada quando a live começar.')
+                    return
+            if self._enviar(texto, "Inicial"):
+                self.ui(self._iniciar_contador)
+        finally:
+            self.tentando_inicial = False
+
+    def _iniciar_contador(self):
+        self.aguardando_inicial = False
+        if self.timer_ativo:
+            self._agendar()
+            self.log(f"Contador iniciado — próxima mensagem em {self.cfg['intervaloMinutos']:g} min.")
+
     def _enviar_botao(self, i):
         if not self.logado:
             return
@@ -672,6 +733,10 @@ class App:
 
     def _alternar_timer(self):
         self.timer_ativo = not self.timer_ativo
+        if self.aguardando_inicial:
+            # o contador começa sozinho depois que a mensagem inicial for enviada
+            self.log("Timer retomado." if self.timer_ativo else "Timer pausado.")
+            return
         if self.timer_ativo:
             self._agendar()
             self.log(f"Timer retomado — próxima mensagem em {self.cfg['intervaloMinutos']:g} min.")
@@ -681,11 +746,26 @@ class App:
 
     def _tick(self):
         agora = time.time()
+        if (self.logado and self.aguardando_inicial and not self.tentando_inicial
+                and agora >= self.proxima_tentativa_inicial):
+            self.tentando_inicial = True
+            self.proxima_tentativa_inicial = agora + 60  # se não der, tenta de novo em 1 min
+            self._em_thread(self._envio_inicial)
+
         if self.logado and self.timer_ativo and self.proximo_envio and agora >= self.proximo_envio:
             self._agendar()  # já agenda o próximo; o envio acontece em paralelo
             self._em_thread(self._envio_do_timer)
 
-        if self.timer_ativo and self.proximo_envio:
+        if self.aguardando_inicial:
+            self.lbl_relogio.configure(text="Aguardando", fg=SUAVE)
+            self.btn_timer.configure(text="Pausar timer" if self.timer_ativo else "Retomar timer")
+            inicial = self.cfg["mensagemInicial"]
+            if self.avisou_offline:
+                info = f'Esperando a live começar para enviar "{inicial}". O contador começa depois dela.'
+            else:
+                info = f'Enviando "{inicial}". O contador começa depois dela.'
+            self.lbl_timer_info.configure(text=info)
+        elif self.timer_ativo and self.proximo_envio:
             resta = max(0, int(self.proximo_envio - agora + 0.999))
             self.lbl_relogio.configure(text=f"{resta // 60:02d}:{resta % 60:02d}", fg=TEXTO)
             self.btn_timer.configure(text="Pausar timer")

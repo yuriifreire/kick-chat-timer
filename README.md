@@ -37,7 +37,8 @@ Usa a **API oficial da Kick**. Feito em Python + tkinter, sem instalar nada extr
 | `intervaloMinutos` | Intervalo entre mensagens do timer (20) |
 | `ordem` | `"sequencial"` ou `"aleatória"` |
 | `somenteQuandoAoVivo` | `true` = o timer só envia se o canal estiver ao vivo |
-| `enviarAoIniciar` | `true` = o timer já manda a primeira mensagem ao conectar |
+| `mensagemInicial` | Mensagem enviada **uma única vez** ao abrir o programa (ex.: `"Salve"`). O contador só começa depois dela. Se `somenteQuandoAoVivo` for `true` e o canal estiver offline, ela espera a live começar. Deixe `""` para desativar. |
+| `enviarAoIniciar` | Só vale quando não há `mensagemInicial`: `true` = o timer já manda uma das frases ao conectar |
 | `mensagens` | Lista de mensagens (máx. 500 caracteres cada). Cada uma vira um botão. |
 
 As frases também podem ser editadas direto no app: clique em **✎ Editar frases** para alterar, adicionar ou remover frases e depois em **Salvar**. As mudanças ficam gravadas no `config.json` e continuam lá quando você fechar e abrir o app de novo.
