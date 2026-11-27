@@ -65,14 +65,9 @@ O Kick Chat Timer não coleta nem envia dados para o autor ou para terceiros. El
 
 > This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-## Code signing policy (Política de assinatura de código)
+## Como o .exe é gerado
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
-
-- Committers and reviewers: [yuriifreire](https://github.com/yuriifreire)
-- Approvers: [yuriifreire](https://github.com/yuriifreire)
-
-Os executáveis são gerados automaticamente pelo GitHub Actions a partir do código deste repositório ([workflow](.github/workflows/build.yml)) e cada release assinada é aprovada manualmente.
+O `KickChatTimer.exe` das releases é gerado automaticamente pelo GitHub Actions a partir do código deste repositório ([workflow](.github/workflows/build.yml)), então qualquer pessoa pode conferir de onde ele vem. Ele ainda não tem assinatura digital.
 
 ## Licença
 
